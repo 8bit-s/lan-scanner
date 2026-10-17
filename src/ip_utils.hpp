@@ -9,3 +9,8 @@ namespace ip_utils {
     std::string uintToIp(uint32_t ip);
     std::vector<std::string> expandCIDR(const std::string& cidr);
 }
+
+namespace port_utils {
+    std::vector<int> parsePorts(const std::string& port_str);
+    std::string getServiceName(int port);
+}
