@@ -63,3 +63,49 @@ std::vector<std::string> expandCIDR(const std::string& cidr) {
 }
 
 }
+#include <map>
+#include <algorithm>
+
+namespace port_utils {
+
+std::vector<int> parsePorts(const std::string& port_str) {
+    std::vector<int> ports;
+    std::stringstream ss(port_str);
+    std::string item;
+
+    while (std::getline(ss, item, ',')) {
+        size_t dash = item.find('-');
+        if (dash != std::string::npos) {
+            int start = std::stoi(item.substr(0, dash));
+            int end = std::stoi(item.substr(dash + 1));
+            if (start < 1 || end > 65535 || start > end) {
+                throw std::invalid_argument("Некорректный диапазон портов: " + item);
+            }
+            for (int p = start; p <= end; ++p) {
+                ports.push_back(p);
+            }
+        } else {
+            int p = std::stoi(item);
+            if (p < 1 || p > 65535) {
+                throw std::invalid_argument("Порт вне допустимого диапазона (1-65535): " + item);
+            }
+            ports.push_back(p);
+        }
+    }
+    std::sort(ports.begin(), ports.end());
+    ports.erase(std::unique(ports.begin(), ports.end()), ports.end());
+    return ports;
+}
+
+std::string getServiceName(int port) {
+    static const std::map<int, std::string> services = {
+        {21, "FTP"}, {22, "SSH"}, {23, "Telnet"}, {25, "SMTP"},
+        {53, "DNS"}, {80, "HTTP"}, {110, "POP3"}, {139, "NetBIOS"},
+        {143, "IMAP"}, {443, "HTTPS"}, {445, "SMB"}, {3306, "MySQL"},
+        {3389, "RDP"}, {5432, "PostgreSQL"}, {6379, "Redis"}, {8080, "HTTP-Proxy"}
+    };
+    auto it = services.find(port);
+    return (it != services.end()) ? it->second : "Unknown";
+}
+
+}
