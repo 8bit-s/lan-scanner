@@ -2,6 +2,8 @@
 #include <arpa/inet.h>
 #include <sstream>
 #include <stdexcept>
+#include <map>
+#include <algorithm>
 
 namespace ip_utils {
 
@@ -39,7 +41,11 @@ std::vector<std::string> expandCIDR(const std::string& cidr) {
     }
 
     std::string base_ip = cidr.substr(0, slash_pos);
-    int prefix = std::stoi(cidr.substr(slash_pos + 1));
+    std::string prefix_str = cidr.substr(slash_pos + 1);
+    if (prefix_str.empty()) {
+        throw std::invalid_argument("Отсутствует маска подсети после '/': " + cidr);
+    }
+    int prefix = std::stoi(prefix_str);
 
     if (!isValidIPv4(base_ip) || prefix < 0 || prefix > 32) {
         throw std::invalid_argument("Некорректная нотация CIDR: " + cidr);
@@ -63,8 +69,6 @@ std::vector<std::string> expandCIDR(const std::string& cidr) {
 }
 
 }
-#include <map>
-#include <algorithm>
 
 namespace port_utils {
 
@@ -74,6 +78,7 @@ std::vector<int> parsePorts(const std::string& port_str) {
     std::string item;
 
     while (std::getline(ss, item, ',')) {
+        if (item.empty()) continue;
         size_t dash = item.find('-');
         if (dash != std::string::npos) {
             int start = std::stoi(item.substr(0, dash));
