@@ -1,16 +1,52 @@
 #include <iostream>
 #include <string>
+#include <exception>
 #include "config.hpp"
+#include "ip_utils.hpp"
 
 void printHelp() {
-    std::cout << "Использование: lan-scanner <подсеть/IP> [опции]\n\n"
+    std::cout << "LAN Scanner — консольный сканер локальной сети (C++17)\n"
+              << "Использование: lan-scanner <подсеть/IP> [опции]\n\n"
               << "Опции:\n"
-              << "  -h, --help          Показать эту справку\n"
-              << "  -v, --version       Показать версию программы\n"
-              << "  -p <порты>          Список или диапазон портов (напр. 22,80,100-200)\n"
-              << "  -t <мс>             Таймаут подключения в миллисекундах (по умолчанию 300)\n"
-              << "  --only-open         Показывать только открытые порты\n"
-              << "  -o <файл>           Сохранить отчет в файл (.csv или .json)\n";
+              << "  -h, --help          Показать справку\n"
+              << "  -v, --version       Показать версию\n"
+              << "  -p <порты>          Порты через запятую или диапазон (напр. 22,80,443 или 1-1000)\n"
+              << "  -t <мс>             Таймаут соединения в мс (по умолчанию: 300)\n"
+              << "  --threads <число>   Максимум потоков (по умолчанию: 32)\n"
+              << "  --only-open         Выводить только открытые порты\n"
+              << "  -o <файл>           Сохранить отчет в CSV или JSON\n";
+}
+
+ScanConfig parseArgs(int argc, char* argv[]) {
+    ScanConfig config;
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "-h" || arg == "--help") {
+            printHelp();
+            exit(0);
+        } else if (arg == "-v" || arg == "--version") {
+            std::cout << "LAN Scanner v1.0.0\n";
+            exit(0);
+        } else if (arg == "--only-open") {
+            config.only_open = true;
+        } else if (arg == "-p" && i + 1 < argc) {
+            config.ports = port_utils::parsePorts(argv[++i]);
+        } else if (arg == "-t" && i + 1 < argc) {
+            config.timeout_ms = std::stoi(argv[++i]);
+        } else if (arg == "--threads" && i + 1 < argc) {
+            config.max_threads = std::stoi(argv[++i]);
+        } else if (arg == "-o" && i + 1 < argc) {
+            config.output_file = argv[++i];
+        } else if (arg[0] != '-' && config.target_cidr.empty()) {
+            config.target_cidr = arg;
+        } else {
+            throw std::invalid_argument("Неизвестный или неполный аргумент: " + arg);
+        }
+    }
+    if (config.target_cidr.empty()) {
+        throw std::invalid_argument("Не указан целевой IP-адрес или подсеть CIDR.");
+    }
+    return config;
 }
 
 int main(int argc, char* argv[]) {
@@ -19,18 +55,14 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    std::string first_arg = argv[1];
-    if (first_arg == "-h" || first_arg == "--help") {
-        printHelp();
-        return 0;
+    try {
+        ScanConfig config = parseArgs(argc, argv);
+        auto hosts = ip_utils::expandCIDR(config.target_cidr);
+        std::cout << "Загружено хостов для проверки: " << hosts.size() << "\n";
+        std::cout << "Количество проверяемых портов: " << config.ports.size() << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Ошибка] " << e.what() << "\nИспользуйте --help для справки.\n";
+        return 1;
     }
-    if (first_arg == "-v" || first_arg == "--version") {
-        std::cout << "LAN Scanner версия 1.0.0 (C++17)\n";
-        return 0;
-    }
-
-    ScanConfig config;
-    config.target_cidr = first_arg;
-    std::cout << "Подготовка к сканированию: " << config.target_cidr << "\n";
     return 0;
 }
