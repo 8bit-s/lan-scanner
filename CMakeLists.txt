@@ -11,5 +11,6 @@ add_executable(lan-scanner
     src/main.cpp
     src/ip_utils.cpp
     src/scanner.cpp
+    src/exporter.cpp
 )
 target_link_libraries(lan-scanner PRIVATE Threads::Threads)
