@@ -14,3 +14,7 @@ add_executable(lan-scanner
     src/exporter.cpp
 )
 target_link_libraries(lan-scanner PRIVATE Threads::Threads)
+
+enable_testing()
+add_executable(run-tests tests/test_runner.cpp src/ip_utils.cpp)
+add_test(NAME UnitTests COMMAND run-tests)
