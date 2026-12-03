@@ -38,3 +38,10 @@ int main() {
     std::cout << "Все модульные тесты успешно пройдены!\n";
     return 0;
 }
+
+// Дополнительная проверка граничных значений портов
+void testServiceLookup() {
+    assert(port_utils::getServiceName(22) == "SSH");
+    assert(port_utils::getServiceName(443) == "HTTPS");
+    assert(port_utils::getServiceName(54321) == "Unknown");
+}
