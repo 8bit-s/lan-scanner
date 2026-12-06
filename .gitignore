@@ -4,3 +4,6 @@ build/
 lan-scanner
 .DS_Store
 .vscode/
+*.csv
+*.json
+run-tests
