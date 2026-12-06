@@ -11,9 +11,10 @@ void printHelp() {
     std::cout << "LAN Scanner — консольный сканер локальной сети (C++17)\n"
               << "Использование: lan-scanner <подсеть/IP> [опции]\n\n"
               << "Опции:\n"
-              << "  -h, --help          Показать эту справку\n"
+              << "  -h, --help          Показать справку\n"
               << "  -v, --version       Показать версию\n"
               << "  -p <порты>          Порты через запятую или диапазон (напр. 22,80,443 или 1-1000)\n"
+              << "  --top-ports         Сканировать топ-20 популярных TCP-портов\n"
               << "  -t <мс>             Таймаут соединения в мс (по умолчанию: 300)\n"
               << "  --threads <число>   Максимум потоков (по умолчанию: 32)\n"
               << "  --only-open         Выводить только открытые порты\n"
@@ -32,6 +33,8 @@ ScanConfig parseArgs(int argc, char* argv[]) {
             exit(0);
         } else if (arg == "--only-open") {
             config.only_open = true;
+        } else if (arg == "--top-ports") {
+            config.ports = ScanConfig::getTop20Ports();
         } else if (arg == "-p" && i + 1 < argc) {
             config.ports = port_utils::parsePorts(argv[++i]);
         } else if (arg == "-t" && i + 1 < argc) {
